@@ -283,20 +283,58 @@ const dedupeBookings = (list) => {
 // SWR Fetchers
 const fetcherProfile = async () => unwrapData(await getProfileMe());
 const fetcherOperational = async () => unwrapData(await getDataOperasional());
+
 const fetcherBookingsData = async () => {
   const [ordersRes, bookingsRes] = await Promise.allSettled([
     getNakesOrders(),
     getNakesBookings(),
   ]);
 
-  const orders =
-    ordersRes.status === "fulfilled" ? extractList(ordersRes.value) : [];
-  const bookings =
-    bookingsRes.status === "fulfilled" ? extractList(bookingsRes.value) : [];
+  // Booking Masuk: response order-queue membungkus data di item.booking.
+  const ordersRaw =
+    ordersRes.status === "fulfilled"
+      ? extractList(ordersRes.value)
+      : [];
 
-  const incomingBookings = dedupeBookings([...orders, ...bookings]).filter(
-    isPending
-  );
+  if (ordersRes.status === "rejected") {
+    console.error(
+      "Gagal mengambil Booking Masuk:",
+      ordersRes.reason
+    );
+  }
+
+  const orders = ordersRaw
+    .map((item) => {
+      const booking = item?.booking || item;
+
+      if (!booking || typeof booking !== "object") {
+        return null;
+      }
+
+      return {
+        ...booking,
+        eligibility: item?.eligibility,
+        estimasi_sampai: item?.estimasi_sampai,
+      };
+    })
+    .filter(Boolean);
+
+  // Booking Saya dan kunjungan tetap menggunakan endpoint /api/nakes/booking.
+  const bookings =
+    bookingsRes.status === "fulfilled"
+      ? extractList(bookingsRes.value)
+      : [];
+
+  if (bookingsRes.status === "rejected") {
+    console.error(
+      "Gagal mengambil Booking Nakes:",
+      bookingsRes.reason
+    );
+  }
+
+  // Booking Masuk hanya diambil dari order-queue.
+  const incomingBookings = dedupeBookings(orders).filter(isPending);
+
   const activeVisits = bookings.filter(isActiveVisit);
   const myBookings = bookings.filter(
     (booking) =>
@@ -1017,4 +1055,4 @@ export default function DashboardPage() {
       )}
     </div>
   );
-}
+}

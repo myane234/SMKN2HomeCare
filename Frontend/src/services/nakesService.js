@@ -68,81 +68,52 @@ export const getDataOperasional = async () => {
 /* =========================================================
  * BOOKING
  * =======================================================*/
+
+// Booking Masuk / antrean order yang siap ditawarkan ke Nakes
 export const getNakesOrders = async () => {
-  const response = await api.get("/api/nakes/orders");
+  const response = await api.get("/api/nakes/order-queue");
   return response.data;
 };
 
+// Booking milik Nakes yang sudah diterima / sedang diproses
 export const getNakesBookings = async () => {
   const response = await api.get("/api/nakes/booking");
   return response.data;
 };
 
+// Detail Order
 export const getNakesOrderDetail = async (bookingId) => {
-  try {
-    const response = await api.get(
-      `/api/nakes/order/${encodeURIComponent(bookingId)}`
-    );
-    return response.data;
-  } catch (error) {
-    const fallbackResponse = await api.get(
-      `/api/nakes/booking/${encodeURIComponent(bookingId)}`
-    );
-    return fallbackResponse.data;
-  }
+  const response = await api.get(
+    `/api/nakes/order/${encodeURIComponent(bookingId)}`
+  );
+  return response.data;
 };
 
-export const acceptNakesBooking = async (bookingId, payload = {}) => {
-  try {
-    const response = await api.post(
-      `/api/nakes/booking/${encodeURIComponent(bookingId)}/terima`,
-      payload
-    );
-    return response.data;
-  } catch (error) {
-    if (error?.response?.status === 404 || error?.response?.status === 405) {
-      const response = await api.post(
-        `/api/booking/${encodeURIComponent(bookingId)}/terima`,
-        payload
-      );
-      return response.data;
-    }
-    throw error;
-  }
+// Terima Order
+export const acceptNakesBooking = async (bookingId) => {
+  const response = await api.post(
+    `/api/nakes/order/${encodeURIComponent(bookingId)}/accept`
+  );
+  return response.data;
 };
 
+// Tolak Order
 export const rejectNakesBooking = async (bookingId) => {
-  try {
-    const response = await api.post(
-      `/api/nakes/booking/${encodeURIComponent(bookingId)}/tolak`
-    );
-    return response.data;
-  } catch (error) {
-    if (error?.response?.status === 404 || error?.response?.status === 405) {
-      const response = await api.post(
-        `/api/booking/${encodeURIComponent(bookingId)}/tolak`
-      );
-      return response.data;
-    }
-    throw error;
-  }
+  const response = await api.post(
+    `/api/nakes/order/${encodeURIComponent(bookingId)}/reject`
+  );
+  return response.data;
 };
 
+// Mulai Tindakan
 export const startTindakanBooking = async (bookingId) => {
-  try {
-    const response = await api.post(
-      `/api/nakes/booking/${encodeURIComponent(bookingId)}/tindakan`
-    );
-    return response.data;
-  } catch (error) {
-    if (error?.response?.status === 404 || error?.response?.status === 405) {
-      const response = await api.post(
-        `/api/booking/${encodeURIComponent(bookingId)}/tindakan`
-      );
-      return response.data;
+  const response = await api.post(
+    `/api/nakes/order/${encodeURIComponent(bookingId)}/status`,
+    {
+      status_booking: "Tindakan",
     }
-    throw error;
-  }
+  );
+  return response.data;
 };
 
 /* =========================================================
